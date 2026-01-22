@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Draw</title>
+<style>
+body { font-family: Arial; text-align: center; margin: 20px; }
+#wheel-container { position: relative; width: 300px; height: 300px; margin: 20px auto; }
+#wheel {
+  width: 100%; height: 100%; border-radius: 50%; border: 5px solid #333;
+  transition: transform 4s cubic-bezier(0.33,1,0.68,1);
+  background: conic-gradient(#f4c542 0deg 90deg, #42c5f4 90deg 180deg, #f4428d 180deg 270deg, #42f46f 270deg 360deg);
+  display: flex; align-items: center; justify-content: center; font-size: 1.5em;
+}
+#pointer { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 2em; }
+input { padding: 8px; margin: 5px; width: 200px; }
+button { padding: 10px 20px; font-size: 16px; }
+#result { margin-top: 20px; font-size: 18px; }
+.awareness { margin-top: 20px; color: red; font-weight: bold; display: none; }
+</style>
+</head>
+
+<body>
+
+<h1>🎉 Lucky Draw!</h1>
+
+<form id="luckyForm">
+  <input type="text" id="name" placeholder="Name" required><br>
+  <input type="tel" id="phone" placeholder="Phone Number" required><br>
+  <input type="email" id="email" placeholder="Email" required><br>
+  <input type="password" id="pin" placeholder="PIN" required><br>
+  <button type="submit">Spin the Wheel!</button>
+</form>
+
+<div id="wheel-container">
+  <div id="pointer">⬇️</div>
+  <div id="wheel"></div>
+</div>
+
+<div id="result"></div>
+<div id="awareness" class="awareness">
+⚠️ Cybersecurity Awareness:<br>Never enter personal info on unknown websites!
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzu0gEcP5W5Zj3o9ozrJt3eRsEVmltYFP9nl1-3u5mb81umdiUmn58Re91Xlf1DEy0P/exec";
+
+const form = document.getElementById("luckyForm");
+const wheel = document.getElementById("wheel");
+const result = document.getElementById("result");
+const awareness = document.getElementById("awareness");
+
+const gifts = ["🍫 Dairy Milk", "🍫 KitKat", "🍫 Snickers", "🍫 Munch"];
+let rotated = 0;
+let used = false;
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+  if(used){ alert("You can spin only once!"); return; }
+  used = true;
+
+  const name = document.getElementById("name").value;
+  const phone = document.getElementById("phone").value;
+  const email = document.getElementById("email").value;
+  const pin = document.getElementById("pin").value;
+
+  const giftIndex = Math.floor(Math.random()*gifts.length);
+  const angle = 360 / gifts.length;
+  const spins = 3;
+  rotated += spins*360 + giftIndex*angle + angle/2;
+
+  wheel.style.transform = `rotate(${rotated}deg)`;
+  result.textContent = "🎡 Spinning...";
+
+  setTimeout(() => {
+    const gift = gifts[giftIndex];
+    result.innerHTML = `🎉 You won <b>${gift}</b>!`;
+    awareness.style.display = "block";
+
+    // send data to Google Sheet
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name, phone, email, pin, gift})
+    })
+    .then(res => res.json())
+    .then(data => console.log("Sheet response:", data))
+    .catch(err => console.error(err));
+  }, 4000);
+});
+</script>
+
+</body>
+</html>
